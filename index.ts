@@ -1,0 +1,52 @@
+// Dung de tao ung dung Express va lay kieu Express cho bien app.
+import express, { Express } from "express";
+import "dotenv/config";
+// Dung de gan toan bo router phien ban v1 vao app chinh.
+import clientV1routes from "./api/v1/routes/index.routes";
+// import cookieParser from "cookie-parser";
+import cors from "cors";
+
+// Dung module database de mo ket noi MongoDB truoc khi app nhan request.
+import * as database from "./config/database";
+
+// app duoc gan kieu Express de TypeScript biet day la doi tuong server cua Express.
+const app: Express = express();
+// number | string la union type: port co the la so 3000 hoac chuoi lay tu bien moi truong.
+const port: number | string = process.env.PORT || 3000;
+
+// Note: Su dung express.json() theo yeu cau de parse JSON body.
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+// Note: cookie-parser giup doc duoc req.cookies trong auth middleware/controller.
+// app.use(cookieParser());
+
+const corsOrigin = process.env.CORS_ORIGIN || "http://localhost:3000";
+app.use(
+    cors({
+        origin: corsOrigin,
+        credentials: true,
+    })
+);
+// Goi ham ket noi database ngay khi app khoi dong.
+database.connect();
+
+// Truyen app vao ham route tong de mount cac endpoint /api/v1/...
+clientV1routes(app);
+
+// Note: Error handling co ban, tra ve JSON thong nhat khi co loi.
+app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const statusCode = (error as Error & { statusCode?: number }).statusCode || 500;
+    if (res.headersSent) {
+        next(error);
+        return;
+    }
+    res.status(statusCode).json({
+        success: false,
+        message: error.message || "Internal server error",
+    });
+});
+
+// app.listen la API cua Node/Express de mo cong va lang nghe request.
+app.listen(port, () => {
+    console.log(`App is listening on port ${port}`);
+});
